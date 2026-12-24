@@ -1,0 +1,128 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Look-Prototyp (20.12.2026), nur zum Nachlesen der Werte. KEIN fertiger Flugwerk-Code:
+# Schnell geschrieben, nur fuer den Seepark, Ebenen- und Materialnamen fest eingetragen, Pfade passen nicht.
+# Endung .txt, damit ruff und pytest ihn ignorieren. Sauber neu bauen in blender_worker/ (T-050 bis T-052).
+# Aufruf war: look.py <kamera|job:ORDNER:BILD> <ausgabe.png> <sonnenhoehe> <himmel-drehung> <breite> <samples> <belichtung>
+#   1) Luft:       job:20261220-092034_testwelt:126  22  240  1280  40  0.5
+#   2) Augenhoehe: "-5,-37,1.35,1,-8,1.35,24,0.12"   20  235  1280  48  0.5   (Position, Blickpunkt, Brennweite, shift_y)
+
+import bpy,sys,json,math,time
+import numpy as np
+from mathutils import Vector
+U='/mnt/user-data/uploads/Flugwerk/jobs/'
+view,out,elev,rot,W,S=sys.argv[1],sys.argv[2],float(sys.argv[3]),float(sys.argv[4]),int(sys.argv[5]),int(sys.argv[6])
+bpy.ops.wm.open_mainfile(filepath=U+'20261220-092034_testwelt/scene.blend',load_ui=False)
+sc=bpy.context.scene; rng=np.random.default_rng(1);HAZE=(.62,.70,.78,1)
+# ---- Materialien: Rhino-Farbe behalten, Oberflaeche nach Name
+R={'Wasser':.04,'Seegrün':.04,'Fenster':.06,'Glas':.02,'Blech':.35,'Bronze':.3,'Rahmen':.35,'Dach':.42,'Holz':.55,'Steg':.6,'Sitzmöbel':.55}
+MET={'Bronze','Rahmen','Blech'}
+VEG={'Ahorn','Baum_Krone','Bepflanzung','Blüten','Eiche','Gras','Linde','Salbei','Schilf','Gelände'}
+for m in bpy.data.materials:
+    if not m.name.startswith('Seepark '):continue
+    n=m.name[8:]; nt=m.node_tree; N=nt.nodes; L=nt.links
+    b=next((x for x in N if x.type=='BSDF_PRINCIPLED'),None)
+    if not b:continue
+    c=list(b.inputs['Base Color'].default_value)[:3]
+    c=[min(.72,max(.02,x)) for x in c]
+    if n in('Ahorn',): c=[.30,.13,.035]
+    if n=='Gelände': c=[.10,.135,.048]
+    b.inputs['Roughness'].default_value=R.get(n,.75)
+    if n in MET:b.inputs['Metallic'].default_value=.85
+    b.inputs['Base Color'].default_value=(*c,1)
+    if n=='Glas':
+        b.inputs['Base Color'].default_value=(.9,.97,.95,1); b.inputs['Transmission Weight'].default_value=1; b.inputs['IOR'].default_value=1.1;b.inputs['Roughness'].default_value=0
+        # duenne Scheibe: Transparent + Spiegelung
+        g=N.new('ShaderNodeBsdfGlossy');g.inputs['Roughness'].default_value=.02
+        t=N.new('ShaderNodeBsdfTransparent');t.inputs['Color'].default_value=(.75,.86,.85,1)
+        f=N.new('ShaderNodeFresnel');f.inputs['IOR'].default_value=1.5
+        mx=N.new('ShaderNodeMixShader');o=next(x for x in N if x.type=='OUTPUT_MATERIAL')
+        L.new(f.outputs[0],mx.inputs[0]);L.new(t.outputs[0],mx.inputs[1]);L.new(g.outputs[0],mx.inputs[2]);L.new(mx.outputs[0],o.inputs['Surface']);continue
+    if n=='Licht':
+        b.inputs['Emission Color'].default_value=(1,.75,.4,1);b.inputs['Emission Strength'].default_value=2.0
+    if n in('Wasser','Seegrün'):
+        b.inputs['Base Color'].default_value=(.012,.05,.055,1)
+        w=N.new('ShaderNodeTexNoise');w.inputs['Scale'].default_value=1.6;w.inputs['Detail'].default_value=3
+        bp=N.new('ShaderNodeBump');bp.inputs['Strength'].default_value=.06
+        tc=N.new('ShaderNodeNewGeometry');L.new(tc.outputs['Position'],w.inputs['Vector']);L.new(w.outputs[0],bp.inputs['Height']);L.new(bp.outputs[0],b.inputs['Normal']);continue
+    # leichte Farb-/Glanzvariation in Weltkoordinaten
+    tc=N.new('ShaderNodeNewGeometry');nz=N.new('ShaderNodeTexNoise')
+    nz.inputs['Scale'].default_value=.25 if n=='Gelände' else .8;nz.inputs['Detail'].default_value=8
+    L.new(tc.outputs['Position'],nz.inputs['Vector'])
+    mr=N.new('ShaderNodeMapRange');mr.inputs['From Min'].default_value=.3;mr.inputs['From Max'].default_value=.7
+    v=.35 if n in VEG else .12
+    mr.inputs['To Min'].default_value=1-v;mr.inputs['To Max'].default_value=1+v
+    h=N.new('ShaderNodeHueSaturation');h.inputs['Color'].default_value=(*c,1)
+    L.new(nz.outputs[0],mr.inputs['Value']);L.new(mr.outputs[0],h.inputs['Value']);L.new(h.outputs[0],b.inputs['Base Color'])
+# ---- Blaetter statt Klumpen
+def leaves(o,per,size,jit):
+    me=o.data;mw=np.array(o.matrix_world)
+    co=np.empty(len(me.vertices)*3);me.vertices.foreach_get('co',co);co=co.reshape(-1,3)@mw[:3,:3].T+mw[:3,3]
+    me.calc_loop_triangles();t=np.empty(len(me.loop_triangles)*3,int);me.loop_triangles.foreach_get('vertices',t);t=t.reshape(-1,3)
+    a,b,c=co[t[:,0]],co[t[:,1]],co[t[:,2]];ar=np.linalg.norm(np.cross(b-a,c-a),axis=1)/2
+    n=int(per*ar.sum());i=rng.choice(len(t),n,p=ar/ar.sum());r=rng.random((n,2));s=np.sqrt(r[:,:1]);p=(1-s)*a[i]+s*(1-r[:,1:])*b[i]+s*r[:,1:]*c[i]
+    ctr=co.mean(0);k=1-rng.random((n,1))**2*.45;p=ctr+(p-ctr)*k+rng.normal(0,jit,(n,3))
+    u=rng.normal(size=(n,3));u/=np.linalg.norm(u,axis=1)[:,None];w=np.cross(u,rng.normal(size=(n,3)));w/=np.linalg.norm(w,axis=1)[:,None]
+    z=size*(.6+.8*rng.random((n,1)));V=np.stack([p-u*z,p-w*z*.55,p+u*z,p+w*z*.55],1).reshape(-1,3)
+    nm=bpy.data.meshes.new('L');nm.vertices.add(n*4);nm.vertices.foreach_set('co',V.ravel());nm.loops.add(n*4);nm.loops.foreach_set('vertex_index',np.arange(n*4));nm.polygons.add(n);nm.polygons.foreach_set('loop_start',np.arange(n)*4);nm.update()
+    q=bpy.data.objects.new('L',nm);sc.collection.objects.link(q);q.data.materials.append(o.data.materials[0]);o.hide_render=True
+    return n
+tot=0
+for o in list(bpy.data.objects):
+    l=o.get('flugwerk_layer')
+    if l=='Baum_Krone' and not o.hide_render: tot+=leaves(o,55,.17,.12)
+    elif l=='Bepflanzung' and o.data.materials[0].name[8:] in('Bepflanzung','Salbei'): tot+=leaves(o,90,.08,.04)
+print('blaetter',tot)
+# Laub laesst Licht durch
+for n in('Ahorn','Baum_Krone','Eiche','Linde','Bepflanzung','Salbei'):
+    m=bpy.data.materials['Seepark '+n];N=m.node_tree.nodes;L=m.node_tree.links
+    b=next(x for x in N if x.type=='BSDF_PRINCIPLED');o=next(x for x in N if x.type=='OUTPUT_MATERIAL');h=next(x for x in N if x.type=='HUE_SAT')
+    tr=N.new('ShaderNodeBsdfTranslucent');L.new(h.outputs[0],tr.inputs['Color']);mx=N.new('ShaderNodeMixShader');mx.inputs[0].default_value=.35
+    L.new(b.outputs[0],mx.inputs[1]);L.new(tr.outputs[0],mx.inputs[2]);L.new(mx.outputs[0],o.inputs['Surface'])
+# ---- Umgebung: Wiese auf Hoehe des Modellrands, Baumguertel
+def zrand(x,y):
+    return float(np.interp(y,[-62,-24,24,58],[-.95,0,0,.85]))
+gs=[];rad=[1,1.3,2,4,9,30,150]
+P=[(-76,-62),(0,-62),(76,-62),(76,-24),(76,24),(76,58),(0,58),(-76,58),(-76,24),(-76,-24)]
+vs=[];fs=[]
+for k in rad:
+    for x,y in P: vs.append((x*k,y*k,zrand(x,y)-.03))
+nP=len(P)
+for a in range(len(rad)-1):
+    for i in range(nP): fs.append((a*nP+i,a*nP+(i+1)%nP,(a+1)*nP+(i+1)%nP,(a+1)*nP+i))
+me=bpy.data.meshes.new('Umland');me.from_pydata(vs,[],fs);ob=bpy.data.objects.new('Umland',me);ob.data.materials.append(bpy.data.materials['Seepark Gelände']);sc.collection.objects.link(ob)
+src=[o for o in sc.collection.objects if o.name.startswith('L') and len(o.data.polygons)>4000]
+src=[o for o in sorted(src,key=lambda o:-len(o.data.polygons)) if o.data.materials[0].name[8:]!='Ahorn'][:12]
+cen=[]
+for o in src:
+    v=np.empty(len(o.data.vertices)*3);o.data.vertices.foreach_get('co',v);v=v.reshape(-1,3);cen.append(v.mean(0)*[1,1,0])
+for i in range(1500):
+    a=rng.random()*2*math.pi;r=(130+rng.random()**1.3*800);j=rng.integers(len(src));s=.9+rng.random()*.7
+    q=bpy.data.objects.new('fern',src[j].data);th=rng.random()*6.28
+    c,sn=math.cos(th)*s,math.sin(th)*s;cx=cen[j]
+    q.rotation_euler.z=th;q.scale=(s,s,s)
+    q.location=(math.cos(a)*r*1.1-(c*cx[0]-sn*cx[1]),math.sin(a)*r-(sn*cx[0]+c*cx[1]),-1.5*s)
+    sc.collection.objects.link(q)
+# ---- Himmel + Sonne
+w=bpy.data.worlds.new('H');w.use_nodes=True;N=w.node_tree.nodes;L=w.node_tree.links;bg=N['Background']
+sk=N.new('ShaderNodeTexSky');sk.sky_type='MULTIPLE_SCATTERING';sk.sun_elevation=math.radians(elev);sk.sun_rotation=math.radians(rot);sk.sun_disc=True;sk.sun_size=math.radians(1.2);sk.aerosol_density=1.3
+L.new(sk.outputs[0],bg.inputs[0]);bg.inputs[1].default_value=.1;sc.world=w
+# ---- Dunst: weiter weg = heller und blasser
+for n in VEG:
+    m=bpy.data.materials.get('Seepark '+n)
+    if not m:continue
+    N=m.node_tree.nodes;L=m.node_tree.links;o=next(x for x in N if x.type=='OUTPUT_MATERIAL');s0=o.inputs['Surface'].links[0].from_socket
+    cd=N.new('ShaderNodeCameraData');mr=N.new('ShaderNodeMapRange');mr.interpolation_type='SMOOTHSTEP';mr.inputs['From Min'].default_value=90;mr.inputs['From Max'].default_value=1100;mr.inputs['To Max'].default_value=.93
+    e=N.new('ShaderNodeEmission');e.inputs[0].default_value=HAZE;e.inputs[1].default_value=1;mx=N.new('ShaderNodeMixShader')
+    L.new(cd.outputs['View Distance'],mr.inputs['Value']);L.new(mr.outputs[0],mx.inputs[0]);L.new(s0,mx.inputs[1]);L.new(e.outputs[0],mx.inputs[2]);L.new(mx.outputs[0],o.inputs['Surface'])
+# ---- Kamera
+d=bpy.data.cameras.new('K');cam=bpy.data.objects.new('K',d);sc.collection.objects.link(cam);sc.camera=cam;d.sensor_width=36;d.clip_end=30000
+if view.startswith('job'):
+    _,j,f=view.split(':');p=json.load(open(U+j+'/path.json'));e=p['camera'][int(f)-1];loc,la=e['location'],e['look_at'];d.lens=p['focal_length_mm']
+else:
+    a=[float(x) for x in view.split(',')];loc,la=a[:3],a[3:6];d.lens=a[6];d.shift_y=a[7]
+cam.location=loc;cam.rotation_euler=(Vector(la)-Vector(loc)).to_track_quat('-Z','Y').to_euler()
+r=sc.render;r.engine='CYCLES';sc.cycles.samples=S;sc.cycles.use_denoising=True;sc.cycles.denoiser='OPENIMAGEDENOISE';sc.cycles.max_bounces=6;sc.cycles.transparent_max_bounces=12;sc.cycles.sample_clamp_indirect=4
+r.resolution_x=W;r.resolution_y=W*9//16;r.resolution_percentage=100
+sc.view_settings.view_transform='AgX';sc.view_settings.look='AgX - Medium High Contrast';sc.view_settings.exposure=float(sys.argv[7]) if len(sys.argv)>7 else 0
+r.image_settings.file_format='PNG';r.filepath=out
+t=time.time();bpy.ops.render.render(write_still=True);print('sek',time.time()-t)

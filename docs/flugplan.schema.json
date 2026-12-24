@@ -1,0 +1,762 @@
+{
+  "$defs": {
+    "ApproachShot": {
+      "additionalProperties": false,
+      "properties": {
+        "target": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LayerTarget"
+            },
+            {
+              "$ref": "#/$defs/ObjectTarget"
+            },
+            {
+              "$ref": "#/$defs/PointTarget"
+            },
+            {
+              "$ref": "#/$defs/ModelTarget"
+            }
+          ],
+          "title": "Target"
+        },
+        "duration_s": {
+          "exclusiveMinimum": 0,
+          "title": "Duration S",
+          "type": "number"
+        },
+        "hold_s": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Hold S",
+          "type": "number"
+        },
+        "type": {
+          "const": "approach",
+          "title": "Type",
+          "type": "string"
+        },
+        "from": {
+          "anyOf": [
+            {
+              "enum": [
+                "front",
+                "side",
+                "auto"
+              ],
+              "type": "string"
+            },
+            {
+              "enum": [
+                "n",
+                "ne",
+                "e",
+                "se",
+                "s",
+                "sw",
+                "w",
+                "nw"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/LayerDirection"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "From"
+        },
+        "end_distance_m": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "End Distance M"
+        }
+      },
+      "required": [
+        "target",
+        "duration_s",
+        "type"
+      ],
+      "title": "ApproachShot",
+      "type": "object"
+    },
+    "DetailShot": {
+      "additionalProperties": false,
+      "description": "Detail mit langer Brennweite, ganz langsam (T-055).",
+      "properties": {
+        "target": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LayerTarget"
+            },
+            {
+              "$ref": "#/$defs/ObjectTarget"
+            },
+            {
+              "$ref": "#/$defs/PointTarget"
+            },
+            {
+              "$ref": "#/$defs/ModelTarget"
+            }
+          ],
+          "title": "Target"
+        },
+        "duration_s": {
+          "exclusiveMinimum": 0,
+          "title": "Duration S",
+          "type": "number"
+        },
+        "hold_s": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Hold S",
+          "type": "number"
+        },
+        "type": {
+          "const": "detail",
+          "title": "Type",
+          "type": "string"
+        },
+        "from": {
+          "anyOf": [
+            {
+              "enum": [
+                "n",
+                "ne",
+                "e",
+                "se",
+                "s",
+                "sw",
+                "w",
+                "nw"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/LayerDirection"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "From"
+        },
+        "height": {
+          "anyOf": [
+            {
+              "enum": [
+                "eye",
+                "elevated"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Height"
+        },
+        "move": {
+          "anyOf": [
+            {
+              "enum": [
+                "push",
+                "slide"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Move"
+        },
+        "focal_length_mm": {
+          "default": 70,
+          "maximum": 85.0,
+          "minimum": 50.0,
+          "title": "Focal Length Mm",
+          "type": "number"
+        }
+      },
+      "required": [
+        "target",
+        "duration_s",
+        "type"
+      ],
+      "title": "DetailShot",
+      "type": "object"
+    },
+    "LayerDirection": {
+      "additionalProperties": false,
+      "properties": {
+        "layer": {
+          "minLength": 1,
+          "title": "Layer",
+          "type": "string"
+        }
+      },
+      "required": [
+        "layer"
+      ],
+      "title": "LayerDirection",
+      "type": "object"
+    },
+    "LayerTarget": {
+      "additionalProperties": false,
+      "properties": {
+        "layer": {
+          "minLength": 1,
+          "title": "Layer",
+          "type": "string"
+        }
+      },
+      "required": [
+        "layer"
+      ],
+      "title": "LayerTarget",
+      "type": "object"
+    },
+    "ModelTarget": {
+      "additionalProperties": false,
+      "properties": {
+        "model": {
+          "const": true,
+          "title": "Model",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "model"
+      ],
+      "title": "ModelTarget",
+      "type": "object"
+    },
+    "ObjectTarget": {
+      "additionalProperties": false,
+      "properties": {
+        "object": {
+          "minLength": 1,
+          "title": "Object",
+          "type": "string"
+        }
+      },
+      "required": [
+        "object"
+      ],
+      "title": "ObjectTarget",
+      "type": "object"
+    },
+    "OrbitShot": {
+      "additionalProperties": false,
+      "properties": {
+        "target": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LayerTarget"
+            },
+            {
+              "$ref": "#/$defs/ObjectTarget"
+            },
+            {
+              "$ref": "#/$defs/PointTarget"
+            },
+            {
+              "$ref": "#/$defs/ModelTarget"
+            }
+          ],
+          "title": "Target"
+        },
+        "duration_s": {
+          "exclusiveMinimum": 0,
+          "title": "Duration S",
+          "type": "number"
+        },
+        "hold_s": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Hold S",
+          "type": "number"
+        },
+        "type": {
+          "const": "orbit",
+          "title": "Type",
+          "type": "string"
+        },
+        "turn_deg": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 360,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Turn Deg"
+        },
+        "direction": {
+          "anyOf": [
+            {
+              "enum": [
+                "cw",
+                "ccw"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Direction"
+        },
+        "height": {
+          "anyOf": [
+            {
+              "enum": [
+                "eye",
+                "elevated",
+                "bird"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Height"
+        },
+        "from": {
+          "anyOf": [
+            {
+              "enum": [
+                "n",
+                "ne",
+                "e",
+                "se",
+                "s",
+                "sw",
+                "w",
+                "nw"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/LayerDirection"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "From"
+        }
+      },
+      "required": [
+        "target",
+        "duration_s",
+        "type"
+      ],
+      "title": "OrbitShot",
+      "type": "object"
+    },
+    "Output": {
+      "additionalProperties": false,
+      "properties": {
+        "quality": {
+          "default": "standard",
+          "enum": [
+            "draft",
+            "standard",
+            "final",
+            "preview"
+          ],
+          "title": "Quality",
+          "type": "string"
+        },
+        "resolution": {
+          "default": [
+            1920,
+            1080
+          ],
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "maximum": 3840,
+              "minimum": 320,
+              "multipleOf": 2,
+              "type": "integer"
+            },
+            {
+              "maximum": 2160,
+              "minimum": 180,
+              "multipleOf": 2,
+              "type": "integer"
+            }
+          ],
+          "title": "Resolution",
+          "type": "array"
+        },
+        "fps": {
+          "default": 25,
+          "enum": [
+            24,
+            25,
+            30
+          ],
+          "title": "Fps",
+          "type": "integer"
+        }
+      },
+      "title": "Output",
+      "type": "object"
+    },
+    "PointTarget": {
+      "additionalProperties": false,
+      "properties": {
+        "point": {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Point",
+          "type": "array"
+        }
+      },
+      "required": [
+        "point"
+      ],
+      "title": "PointTarget",
+      "type": "object"
+    },
+    "RiseShot": {
+      "additionalProperties": false,
+      "properties": {
+        "target": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LayerTarget"
+            },
+            {
+              "$ref": "#/$defs/ObjectTarget"
+            },
+            {
+              "$ref": "#/$defs/PointTarget"
+            },
+            {
+              "$ref": "#/$defs/ModelTarget"
+            }
+          ],
+          "title": "Target"
+        },
+        "duration_s": {
+          "exclusiveMinimum": 0,
+          "title": "Duration S",
+          "type": "number"
+        },
+        "hold_s": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Hold S",
+          "type": "number"
+        },
+        "type": {
+          "const": "rise",
+          "title": "Type",
+          "type": "string"
+        },
+        "end_height": {
+          "anyOf": [
+            {
+              "enum": [
+                "elevated",
+                "bird"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "End Height"
+        },
+        "from": {
+          "anyOf": [
+            {
+              "enum": [
+                "n",
+                "ne",
+                "e",
+                "se",
+                "s",
+                "sw",
+                "w",
+                "nw"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/LayerDirection"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "From"
+        }
+      },
+      "required": [
+        "target",
+        "duration_s",
+        "type"
+      ],
+      "title": "RiseShot",
+      "type": "object"
+    },
+    "SlideShot": {
+      "additionalProperties": false,
+      "description": "Seitliche Fahrt quer zur Blickrichtung (T-055).",
+      "properties": {
+        "target": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LayerTarget"
+            },
+            {
+              "$ref": "#/$defs/ObjectTarget"
+            },
+            {
+              "$ref": "#/$defs/PointTarget"
+            },
+            {
+              "$ref": "#/$defs/ModelTarget"
+            }
+          ],
+          "title": "Target"
+        },
+        "duration_s": {
+          "exclusiveMinimum": 0,
+          "title": "Duration S",
+          "type": "number"
+        },
+        "hold_s": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Hold S",
+          "type": "number"
+        },
+        "type": {
+          "const": "slide",
+          "title": "Type",
+          "type": "string"
+        },
+        "from": {
+          "anyOf": [
+            {
+              "enum": [
+                "n",
+                "ne",
+                "e",
+                "se",
+                "s",
+                "sw",
+                "w",
+                "nw"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/LayerDirection"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "From"
+        },
+        "height": {
+          "anyOf": [
+            {
+              "enum": [
+                "eye",
+                "elevated"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Height"
+        },
+        "direction": {
+          "anyOf": [
+            {
+              "enum": [
+                "left",
+                "right"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Direction"
+        }
+      },
+      "required": [
+        "target",
+        "duration_s",
+        "type"
+      ],
+      "title": "SlideShot",
+      "type": "object"
+    },
+    "Style": {
+      "additionalProperties": false,
+      "properties": {
+        "preset": {
+          "default": "calm",
+          "enum": [
+            "calm",
+            "dynamic"
+          ],
+          "title": "Preset",
+          "type": "string"
+        },
+        "focal_length_mm": {
+          "default": 28,
+          "maximum": 35.0,
+          "minimum": 24.0,
+          "title": "Focal Length Mm",
+          "type": "number"
+        },
+        "look": {
+          "default": "realistic",
+          "enum": [
+            "realistic",
+            "white_model",
+            "materials"
+          ],
+          "title": "Look",
+          "type": "string"
+        }
+      },
+      "title": "Style",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "name": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Name"
+    },
+    "output": {
+      "$ref": "#/$defs/Output"
+    },
+    "style": {
+      "$ref": "#/$defs/Style"
+    },
+    "shots": {
+      "items": {
+        "discriminator": {
+          "mapping": {
+            "approach": "#/$defs/ApproachShot",
+            "detail": "#/$defs/DetailShot",
+            "orbit": "#/$defs/OrbitShot",
+            "rise": "#/$defs/RiseShot",
+            "slide": "#/$defs/SlideShot"
+          },
+          "propertyName": "type"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/OrbitShot"
+          },
+          {
+            "$ref": "#/$defs/ApproachShot"
+          },
+          {
+            "$ref": "#/$defs/RiseShot"
+          },
+          {
+            "$ref": "#/$defs/SlideShot"
+          },
+          {
+            "$ref": "#/$defs/DetailShot"
+          }
+        ]
+      },
+      "maxItems": 10,
+      "minItems": 1,
+      "title": "Shots",
+      "type": "array"
+    },
+    "transition": {
+      "default": "smooth",
+      "enum": [
+        "smooth",
+        "cut"
+      ],
+      "title": "Transition",
+      "type": "string"
+    }
+  },
+  "required": [
+    "version",
+    "shots"
+  ],
+  "title": "FlightPlan",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Flight plan v1. Total duration 3 to 120 seconds and layer names are additionally checked by the Flugwerk core."
+}

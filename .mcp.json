@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "flugwerk": {
+      "command": "uv",
+      "args": ["run", "flugwerk-mcp"]
+    }
+  }
+}
