@@ -129,6 +129,7 @@ Regeln (so prüft es `flugwerk.render.check_path`, T-013):
 ## Pfadplaner (T-010 bis T-012)
 | Modul | Aufgabe |
 |---|---|
+| `ambience.py` | `write_ambience(auftrag, mood)` berechnet die Naturgeräusche zum Flug (`ambience.wav`), `render.py` gibt sie dem Worker als `--audio`. |
 | `analysis.py` | `load_model(auftrag)` lädt mesh.npz + layers.json; `find_target(model, ziel)` findet die Ziel-Ebene (Name oder Pfad, Groß/klein egal, mit Unterebenen). Ohne Ziel: ganzes Modell ohne großen flachen Boden. |
 | `camera.py` | Bildwinkel (Sensor 36 mm, 16:9, wie im Worker) und Projektion von Punkten ins Bild. |
 | `path.py` | Kontrollpunkte → zentripetale Catmull-Rom-Kurve → Abtastung nach Bogenlänge → Tempo (smootherstep-Rampen je 20 %, dazwischen konstant) → Blickpunkt mit Gauß geglättet (σ = 0,5 s). Brennweite 24–35 mm. |

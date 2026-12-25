@@ -74,6 +74,15 @@ Measured: park model (realistic) shadows 22, flicker 0.40, passes; an old white-
 shadows 153, fails as "flat"; Cycles without denoiser 0.61 and with a changing noise pattern 0.71,
 both fail as "flicker".
 
+## 5. Sound
+| Rule | Limit | Check | Source |
+|---|---|---|---|
+| Natural sound of the place, no music | wind always; leaves and birds with layers of the group Vegetation; water with the group Wasser; crickets in the evening | auto | owner |
+| Background only | about -31 dBFS RMS, peak at most -6 dBFS | auto | own |
+
+Implemented in `src/flugwerk/ambience.py`. The layer names decide what is heard ([MATERIALIEN.md](MATERIALIEN.md)).
+The levels at the top of the file are a matter of taste. `ambience.wav` stays in the job folder for the edit.
+
 ## Sources
 - Maxon: https://www.maxon.net/article/architectural-rendering-techniques
 - Studio Matrx: https://www.studiomatrx.org/students/architectural-visualization-rendering/camera-paths-and-walkthroughs

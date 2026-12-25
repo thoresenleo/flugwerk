@@ -22,6 +22,7 @@ tests/test_rhino_knopf.py ohne Rhino getestet.
 from __future__ import print_function
 
 import datetime
+import ntpath
 import os
 import re
 
@@ -75,12 +76,13 @@ def launcher_arguments(project_dir, model_copy, target):
 
 def find_uv(environ, exists):
     """uv suchen: erst im Suchpfad, dann am üblichen Ort (Rhino hat oft einen kürzeren PATH)."""
-    for folder in environ.get("PATH", "").split(os.pathsep):
-        candidate = os.path.join(folder.strip('"'), "uv.exe")
+    # ntpath statt os.path: Der Knopf ist nur für Windows, so läuft der Test auch auf Linux und Mac
+    for folder in environ.get("PATH", "").split(ntpath.pathsep):
+        candidate = ntpath.join(folder.strip('"'), "uv.exe")
         if folder and exists(candidate):
             return candidate
     home = environ.get("USERPROFILE", "")
-    candidate = os.path.join(home, ".local", "bin", "uv.exe")
+    candidate = ntpath.join(home, ".local", "bin", "uv.exe")
     return candidate if home and exists(candidate) else None
 
 

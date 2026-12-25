@@ -93,6 +93,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     video.add_argument("job", help="job folder or its name, e.g. 20261220-123729_Seepark")
     video.add_argument("--stage", default="standard", help=STAGE_HELP)
+    video.add_argument("--no-sound", action="store_true", help="silent video, no ambient sound")
     video.add_argument(
         "--frames", help="only these frames as a test, e.g. 1-30 (gives probe_<stage>.mp4)"
     )
@@ -171,7 +172,7 @@ def _video(args: argparse.Namespace) -> int:
     start = time.time()
     try:
         result = render_job(job_dir, "video", look=look, mood=mood, stage=args.stage,
-                            frame_range=frame_range)  # fmt: skip
+                            frame_range=frame_range, sound=not args.no_sound)  # fmt: skip
     except RenderError as exc:
         print(f"ERROR: {exc}")
         print("The finished frames are kept. The same command resumes.")
@@ -182,6 +183,8 @@ def _video(args: argparse.Namespace) -> int:
     print(f"  newly rendered: {result.rendered} frames, skipped: {result.skipped}")
     if result.seconds_per_frame is not None:
         print(f"  {result.seconds_per_frame} s per frame ({result.device})")
+    if result.sound_problem:
+        print(f"  The video is silent: {result.sound_problem}")
     _print_image_problems(result.image_problems)
     return 0
 

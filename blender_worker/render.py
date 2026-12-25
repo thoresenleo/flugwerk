@@ -120,6 +120,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--frames-dir", help="folder for the single frames (only for video)")
     parser.add_argument("--first", type=int, help="first frame (default: 1)")
     parser.add_argument("--last", type=int, help="last frame (default: all)")
+    parser.add_argument("--audio", help="WAV for the video, as long as the frame range")
     parser.add_argument("--video-file", help="name of the MP4 in the job (default video.mp4)")
     return parser.parse_args(argv)
 
@@ -818,7 +819,13 @@ VIDEO_CRF = {"draft": "MEDIUM", "standard": "HIGH", "final": "PERC_LOSSLESS"}
 
 
 def encode_video(
-    frames_dir: str, first: int, last: int, fps: int, target: str, stage: str = "standard"
+    frames_dir: str,
+    first: int,
+    last: int,
+    fps: int,
+    target: str,
+    stage: str = "standard",
+    audio: str | None = None,
 ) -> str:
     """Setzt die Einzelbilder mit Blenders eingebautem FFmpeg zu einer MP4 zusammen (H.264).
 
@@ -850,7 +857,15 @@ def encode_video(
     ffmpeg.codec = "H264"
     ffmpeg.constant_rate_factor = VIDEO_CRF[stage]
     ffmpeg.ffmpeg_preset = "BEST"
-    ffmpeg.audio_codec = "NONE"
+    if audio:
+        editor.strips.new_sound(name="Ambience", filepath=audio, channel=2, frame_start=1)
+        cut.frame_end = len(files)  # der Ton darf den Film nicht verlängern
+        ffmpeg.audio_codec = "AAC"
+        ffmpeg.audio_channels = "STEREO"
+        ffmpeg.audio_mixrate = 48000
+        ffmpeg.audio_bitrate = 192
+    else:
+        ffmpeg.audio_codec = "NONE"
     # Blender hängt an Videonamen selbst den Bildbereich an ("video_0001-0500.mp4").
     # Darum in einen eigenen Zwischenordner rendern und danach umbenennen. Der Ordner gehört
     # Flugwerk (der Kern leert ihn vorher), so wird nie eine MP4 des Nutzers angefasst.
@@ -881,7 +896,7 @@ def render_video(scene, out_dir: str, args: argparse.Namespace, frames: int, fps
     done = render_frames(scene, frames_dir, first, last)
     target = os.path.join(out_dir, args.video_file or "video.mp4")
     encode_start = time.time()
-    encode_video(frames_dir, first, last, fps, target, args.stage)
+    encode_video(frames_dir, first, last, fps, target, args.stage, args.audio)
     return {
         "files": [target],
         "frames": [first, last],
