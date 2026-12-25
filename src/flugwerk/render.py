@@ -28,6 +28,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from flugwerk import image_check
+from flugwerk.ambience import AmbienceError, write_ambience
 from flugwerk.blender import BlenderError, find_blender, run_worker
 from flugwerk.look import LOOK_JSON, MOODS, LookError, views_from_path, write_look_json
 from flugwerk.materials import MATERIALS_JSON, write_materials_json
@@ -122,6 +123,8 @@ class RenderResult:
     rendered: int = 0  # nur Video: in diesem Lauf neu gerenderte Bilder
     skipped: int = 0  # nur Video: schon vorhanden (Fortsetzen nach Abbruch)
     seconds_per_frame: float | None = None  # nur Video: Mittel über die neu gerenderten Bilder
+    sound: bool = False  # nur Video: mit Naturgeräuschen (ambience.py)
+    sound_problem: str = ""  # warum der Ton fehlt (das Video ist trotzdem fertig)
     image_problems: tuple[str, ...] = ()  # Bild-TÜV (T-054): Meldungen, auch in warnings.json
 
 
@@ -136,6 +139,7 @@ def render_job(
     mood: str = "day",
     stage: str = DEFAULT_STAGE,
     frame_range: tuple[int, int] | None = None,
+    sound: bool = True,
 ) -> RenderResult:
     """Rendert den Flug aus job_dir/path.json mit job_dir/scene.blend.
 
@@ -146,6 +150,7 @@ def render_job(
                     übersprungen (Fortsetzen). frame_range=(1, 30): nur diese Bilder, als
                     Probe job_dir/probe_<stage>.mp4 (zum Prüfen auf Flimmern); die Bilder
                     bleiben liegen und zählen später für das ganze Video mit.
+    sound: Naturgeräusche passend zum Flug ins Video (nur mode "video", siehe ambience.py).
     Alte Ergebnisse desselben Modus werden vorher gelöscht.
     mode "stills":  Standbilder nach job_dir/stills/<name>.png, Kameras aus job_dir/stills.json
     look "realistic" (Standard): Rhino-Materialien, Sonne passend zur Kamera, Umgebung;
@@ -205,6 +210,14 @@ def render_job(
             _remove_old_results(job_dir, mode, video)
             limit = timeout_s or TIMEOUTS_S["final" if video and stage == "final" else mode]
             extra = _video_args(job_dir, stage, frame_range, video) if video else []
+            has_sound, sound_problem = False, ""
+            if video and sound:
+                try:
+                    audio = write_ambience(job_dir, mood, frame_range)
+                    extra += ["--audio", str(audio)]
+                    has_sound = True
+                except (AmbienceError, OSError) as exc:  # ein stummes Video ist besser als keins
+                    sound_problem = str(exc)
             result = _run_worker(exe, job_dir, mode, look, limit, extra)
             files = [video] if video else _expected_files(job_dir, mode)
             missing = [f for f in files if not f.is_file()]
@@ -237,6 +250,8 @@ def render_job(
         rendered=int(result.get("rendered", 0)),
         skipped=int(result.get("skipped", 0)),
         seconds_per_frame=round(sum(times) / len(times), 2) if times else None,
+        sound=has_sound,
+        sound_problem=sound_problem,
         image_problems=tuple(image_problems),
     )
 
